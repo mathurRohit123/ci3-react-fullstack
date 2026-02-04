@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>Examinee CRUD</title>
+		<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+		<style>
+			table {
+				border-collapse: collapse;
+			}
+
+			th, td {
+				border: 1px solid #ddd;
+				padding: 8px;
+			}
+
+			#updateBtn {
+				display: none;
+			}
+
+			#cancelBtn {
+				display: none;
+			}
+
+			#examineesTable {
+				display: none;
+				margin-top: 20px;
+			}
+		</style>
+	</head>
+	<body>
+		<h2>Examinee CRUD</h2>
+
+		<form id="examineeForm">
+			<input type="hidden" id="id" name="id"/>
+
+			<label for="name">Name: </label>
+			<input type="text" id="name" required /><br /><br />
+
+			<label for="roll_no">Roll No: </label>
+			<input type="text" id="roll_no" required /><br /><br />
+
+			<label for="email">Email: </label>
+			<input type="email" id="email" required /><br /><br />
+
+			<button type="submit">Add</button>
+			<button type="button" id="updateBtn">Update</button>
+			<button type="button" id="cancelBtn">Cancel</button>
+		</form>
+
+		<br />
+		<button type="button" id="loadAll">Load All</button>
+		<button type="button" id="clearForm">Clear</button>
+
+		<table id="examineesTable">
+			<thead>
+				<tr>
+					<th>ID</th>
+					<th>Name</th>
+					<th>Roll No</th>
+					<th>Email</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody></tbody>
+		</table>
+
+		<script>
+			const API_BASE = "../api/";
+
+			function loadExaminees() {
+				$("#examineesTable").show();
+				$.get(API_BASE + "examinee").done((data) => {
+					let html = "";
+					data.forEach((row) => {
+						html += `<tr>
+                    <td>${row.id}</td>
+                    <td>${row.name}</td>
+                    <td>${row.roll_no}</td>
+                    <td>${row.email}</td>
+                    <td>
+                        <button onclick="edit(${row.id}, '${row.name}', '${row.roll_no}', '${row.email}')">Edit</button>
+                        <button onclick="remove(${row.id})">Delete</button>
+                    </td>
+                </tr>`;
+					});
+					$("#examineesTable tbody").html(html);
+				});
+			}
+
+			$("#loadAll").click(loadExaminees);
+
+			$("#examineeForm").submit((e) => {
+				e.preventDefault();
+				const id = $("#id").val();
+				const data = {
+					name: $("#name").val(),
+					roll_no: $("#roll_no").val(),
+					email: $("#email").val(),
+				};
+				if (id) {
+					data.id = id;
+					$.ajax({
+						url: API_BASE + "update_examinee",
+						method: "PUT",
+						data: data,
+					}).done(loadExaminees);
+				} else {
+					$.post(API_BASE + "create_examinee", data).done(loadExaminees);
+				}
+				resetForm();
+			});
+
+			function edit(id, name, roll_no, email) {
+				$("#id").val(id);
+				$("#name").val(name);
+				$("#roll_no").val(roll_no);
+				$("#email").val(email);
+				$("#updateBtn, #cancelBtn").show();
+			}
+
+			function remove(id) {
+				if (confirm("Delete?")) {
+					$.ajax({
+						url: API_BASE + "delete_examinee/" + id,
+						method: "DELETE",
+					}).done(loadExaminees);
+				}
+			}
+
+			$("#updateBtn").click((e) => {
+				e.preventDefault();
+				$('#examineeForm').submit(e);
+			});
+
+			$("#cancelBtn").click(resetForm);
+			$("#clearForm").click(resetForm);
+
+			function resetForm() {
+				$("#examineeForm")[0].reset();
+				$("#id").val("");
+				$("#updateBtn, #cancelBtn").hide();
+			}
+		</script>
+	</body>
+</html>
